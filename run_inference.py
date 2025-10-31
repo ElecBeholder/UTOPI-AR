@@ -52,7 +52,7 @@ inputs = inputs.to("cuda")
 
 generated_ids = model.generate(
     **inputs,
-    max_new_tokens=1024,
+    max_new_tokens=128,
     drop_method=DROP_METHOD,
     drop_threshold=DROP_THRESHOLD,
     drop_absolute=DROP_ABSOLUTE,

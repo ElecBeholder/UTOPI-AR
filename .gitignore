@@ -1,3 +1,4 @@
 *.jsonl
 CLAUDE.md
 TimeChat-Online/
+__pycache__/
