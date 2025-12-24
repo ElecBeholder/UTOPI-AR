@@ -17,15 +17,24 @@ from qwen2_5_vl import Qwen2_5_VLForConditionalGeneration
 #DROP_METHOD = 'feature'
 #DROP_METHOD = 'saliency'
 #DROP_METHOD = 'hybrid'
-#DROP_METHOD = 'gaze'
-DROP_METHOD = 'lightglue'
-# For hybrid mode: "saliency_threshold,feature_threshold"
-# saliency_threshold=0.7 means keep top 70% salient tokens
-# feature_threshold=0.5 means drop top 50% most similar tokens
-# Final result: intersection of both keeps
-#DROP_THRESHOLD = "0.7,0.3"
-DROP_THRESHOLD = 0.3
-DROP_ABSOLUTE = True  # True for absolute threshold, False for relative percentage
+#DROP_METHOD = 'gaze'  # Use gaze-based token dropping
+#DROP_METHOD = 'lightglue'
+DROP_METHOD = 'lightglue+gaze'
+
+# For gaze mode:
+# - With DROP_ABSOLUTE = False (relative mode):
+#   * threshold = 0.2 means keep top 20% tokens closest to gaze point, drop 80%
+#   * Formula: k = int(tokens * (1 - threshold)) = tokens to drop
+# - With DROP_ABSOLUTE = True (absolute mode):
+#   * Drop tokens with gaze score < threshold
+DROP_THRESHOLD = 0.2  # Keep top 20%, drop 80%
+DROP_ABSOLUTE = False  # Relative mode: threshold specifies percentage of tokens to KEEP
+
+# Video sampling parameters
+VIDEO_NFRAMES = 5 # Directly specify number of frames to sample (change as needed)
+# Fixed resolution (must be multiples of 28)
+# 532x532 is closest to 520x520
+FIXED_RESOLUTION = 532 * 532  # Fixed pixels for all videos
 
 # Paths
 VQA_JSON_PATH = "/home/wang/LVUgaze/VQA.json"
@@ -108,6 +117,9 @@ for idx, item in enumerate(vqa_data):
                 {
                     "type": "video",
                     "video": f"file://{video_path}",
+                    #"nframes": VIDEO_NFRAMES,  # Fixed number of frames
+                    #"min_pixels": FIXED_RESOLUTION,  # Fixed resolution (min = max for square)
+                    #"max_pixels": FIXED_RESOLUTION,  # Fixed resolution
                 },
                 {
                     "type": "text",
@@ -123,6 +135,17 @@ for idx, item in enumerate(vqa_data):
             messages, tokenize=False, add_generation_prompt=True
         )
         image_inputs, video_inputs = process_vision_info(messages)
+
+        # Get actual sampled frames and resolution
+        actual_sampled_frames = None
+        actual_resolution = None
+        if video_inputs is not None and len(video_inputs) > 0:
+            # video_inputs[0] has shape (nframes, C, H, W)
+            actual_sampled_frames = video_inputs[0].shape[0]
+            height = video_inputs[0].shape[2]
+            width = video_inputs[0].shape[3]
+            actual_resolution = f"{width}x{height}"
+
         inputs = processor(
             text=[text],
             images=image_inputs,
@@ -203,6 +226,10 @@ for idx, item in enumerate(vqa_data):
         print(f"[{idx+1}/{len(vqa_data)}] {result}: {video_name}")
         print(f"  Question: {question}")
         print(f"  Model answer: {predicted_letter} | Correct answer: {chr(65 + correct_answer_idx)}")
+
+        # Print sampled frames and resolution info
+        if actual_sampled_frames is not None:
+            print(f"  Sampled: {actual_sampled_frames} frames @ {actual_resolution}")
 
         # Print drop ratio info
         if current_drop_ratio is not None:
