@@ -13,13 +13,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'TimeChat-Online', 'e
 from qwen2_5_vl import Qwen2_5_VLForConditionalGeneration
 
 # Model parameters (same as run_inference.py)
-#DROP_METHOD = None
+DROP_METHOD = None
 #DROP_METHOD = 'feature'
 #DROP_METHOD = 'saliency'
 #DROP_METHOD = 'hybrid'
 #DROP_METHOD = 'gaze'  # Use gaze-based token dropping
 #DROP_METHOD = 'lightglue'
-DROP_METHOD = 'lightglue+gaze'
+#DROP_METHOD = 'lightglue+gaze'
 
 # For gaze mode:
 # - With DROP_ABSOLUTE = False (relative mode):
@@ -27,11 +27,11 @@ DROP_METHOD = 'lightglue+gaze'
 #   * Formula: k = int(tokens * (1 - threshold)) = tokens to drop
 # - With DROP_ABSOLUTE = True (absolute mode):
 #   * Drop tokens with gaze score < threshold
-DROP_THRESHOLD = 0.2  # Keep top 20%, drop 80%
+DROP_THRESHOLD = 0.9,0.05,False # Keep top 20%, drop 80%
 DROP_ABSOLUTE = False  # Relative mode: threshold specifies percentage of tokens to KEEP
 
 # Video sampling parameters
-VIDEO_NFRAMES = 5 # Directly specify number of frames to sample (change as needed)
+VIDEO_NFRAMES = 160 # Directly specify number of frames to sample (change as needed)
 # Fixed resolution (must be multiples of 28)
 # 532x532 is closest to 520x520
 FIXED_RESOLUTION = 532 * 532  # Fixed pixels for all videos
@@ -117,9 +117,9 @@ for idx, item in enumerate(vqa_data):
                 {
                     "type": "video",
                     "video": f"file://{video_path}",
-                    #"nframes": VIDEO_NFRAMES,  # Fixed number of frames
-                    #"min_pixels": FIXED_RESOLUTION,  # Fixed resolution (min = max for square)
-                    #"max_pixels": FIXED_RESOLUTION,  # Fixed resolution
+                    "nframes": VIDEO_NFRAMES,  # Fixed number of frames
+                    "min_pixels": FIXED_RESOLUTION,  # Fixed resolution (min = max for square)
+                    "max_pixels": FIXED_RESOLUTION,  # Fixed resolution
                 },
                 {
                     "type": "text",
